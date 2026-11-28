@@ -42,6 +42,7 @@ composer を使わない場合は、IO_Zip と IO_Bit の `IO` を PHP の inclu
 
 | ページ | 内容 |
 |---|---|
+| [ZIP 形式](https://github.com/yoya/IO_Zip/wiki/Format) | ZIP ファイルの構造の解説 (入門から実務まで、図付き) |
 | [設計](https://github.com/yoya/IO_Zip/wiki/Design) | クラス構成、データの持ち方 (レコードのキー)、parse の流れ、既知の制限 |
 | [利用方](https://github.com/yoya/IO_Zip/wiki/Usage) | 一覧を出す・中身を取り出す・ダンプするコード例、サンプル |
 | [機能](https://github.com/yoya/IO_Zip/wiki/API) | 公開メソッドとプロパティの一覧 |

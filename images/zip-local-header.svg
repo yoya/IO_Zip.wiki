@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 250" width="780" height="250" font-family="sans-serif" font-size="12">
+  <rect width="780" height="250" fill="#fff"/>
+  <text x="20" y="26" font-size="15" font-weight="bold" fill="#222">ローカルファイルヘッダ (固定部分 30 バイト + 可変長)</text>
+  <g stroke="#333" stroke-width="1">
+    <rect x="20"  y="60" width="80" height="44" fill="#cfe3ff"/>
+    <rect x="100" y="60" width="40" height="44" fill="#fff6cc"/>
+    <rect x="140" y="60" width="40" height="44" fill="#fff6cc"/>
+    <rect x="180" y="60" width="40" height="44" fill="#fff6cc"/>
+    <rect x="220" y="60" width="40" height="44" fill="#ffe2e2"/>
+    <rect x="260" y="60" width="40" height="44" fill="#ffe2e2"/>
+    <rect x="300" y="60" width="80" height="44" fill="#e2f2ff"/>
+    <rect x="380" y="60" width="80" height="44" fill="#e2f2ff"/>
+    <rect x="460" y="60" width="80" height="44" fill="#e2f2ff"/>
+    <rect x="540" y="60" width="40" height="44" fill="#eadcff"/>
+    <rect x="580" y="60" width="40" height="44" fill="#eadcff"/>
+    <rect x="620" y="60" width="80" height="44" fill="#eadcff" stroke-dasharray="4 3"/>
+    <rect x="700" y="60" width="60" height="44" fill="#eadcff" stroke-dasharray="4 3"/>
+  </g>
+  <g fill="#222" text-anchor="middle">
+    <text x="60"  y="80">シグネチャ</text><text x="60" y="96" font-family="monospace">PK 03 04</text>
+    <text x="120" y="80">必要</text><text x="120" y="96">版</text>
+    <text x="160" y="80">フラグ</text><text x="160" y="96" font-family="monospace">bit</text>
+    <text x="200" y="80">圧縮</text><text x="200" y="96">方式</text>
+    <text x="240" y="80">時刻</text><text x="240" y="96">DOS</text>
+    <text x="280" y="80">日付</text><text x="280" y="96">DOS</text>
+    <text x="340" y="88">CRC-32</text>
+    <text x="420" y="80">圧縮後の</text><text x="420" y="96">サイズ</text>
+    <text x="500" y="80">元の</text><text x="500" y="96">サイズ</text>
+    <text x="560" y="80">名前</text><text x="560" y="96">の長さ</text>
+    <text x="600" y="80">拡張</text><text x="600" y="96">の長さ</text>
+    <text x="660" y="88">ファイル名</text>
+    <text x="730" y="80">拡張</text><text x="730" y="96">フィールド</text>
+  </g>
+  <g fill="#666" font-size="11" text-anchor="middle">
+    <text x="20" y="122">0</text><text x="100" y="122">4</text><text x="140" y="122">6</text><text x="180" y="122">8</text>
+    <text x="220" y="122">10</text><text x="260" y="122">12</text><text x="300" y="122">14</text><text x="380" y="122">18</text>
+    <text x="460" y="122">22</text><text x="540" y="122">26</text><text x="580" y="122">28</text><text x="620" y="122">30</text>
+  </g>
+  <text x="20" y="48" fill="#666" font-size="11">数字はヘッダの先頭からのバイト位置。整数はすべてリトルエンディアン (下位バイトが先)</text>
+  <g font-size="12" fill="#333">
+    <text x="20" y="152">test.zip の先頭 (hello.txt):</text>
+    <text x="20" y="174" font-family="monospace">50 4b 03 04 | 14 00 | 00 00 | 08 00 | 5c 64 | 7b 5d | a0 ed 61 ba</text>
+    <text x="20" y="192" font-family="monospace">16 00 00 00 | 25 00 00 00 | 09 00 | 00 00 | 68 65 6c 6c 6f 2e 74 78 74 (hello.txt)</text>
+    <text x="20" y="216">→ 必要版 20 (2.0)、フラグ 0、圧縮方式 8 (Deflate)、圧縮後 0x16 = 22 バイト、元 0x25 = 37 バイト、名前 9 バイト</text>
+    <text x="20" y="238">点線の部分は長さが可変。この後に圧縮後のサイズ分のファイルデータが続く</text>
+  </g>
+</svg>
