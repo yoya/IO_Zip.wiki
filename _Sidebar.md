@@ -11,6 +11,7 @@
 ### リンク
 
 - [GitHub リポジトリ](https://github.com/yoya/IO_Zip)
+- [Packagist (yoya/io_zip)](https://packagist.org/packages/yoya/io_zip)
 
 ---
 
