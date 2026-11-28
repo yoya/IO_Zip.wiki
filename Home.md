@@ -50,6 +50,15 @@ composer を使わない場合は、IO_Zip と IO_Bit の `IO` を PHP の inclu
 | [利用方](https://github.com/yoya/IO_Zip/wiki/Usage) | 一覧を出す・中身を取り出す・ダンプするコード例、サンプル |
 | [機能](https://github.com/yoya/IO_Zip/wiki/API) | 公開メソッドとプロパティの一覧 |
 
+# 関連ライブラリ
+
+| ライブラリ | 関係 |
+|---|---|
+| [IO_Bit](https://github.com/yoya/IO_Bit/wiki) | バイト・ビット単位で読み書きする土台のライブラリ |
+| [IO_Zlib](https://github.com/yoya/IO_Zlib/wiki) | 圧縮方式 8 (deflate) の中身。zlib ヘッダの無い deflate データは IO_Zlib_Deflate で伸長できる |
+
+IO_* の全体は [IO_Bit の Wiki](https://github.com/yoya/IO_Bit/wiki) の一覧にあります。
+
 # テスト
 
 ```
