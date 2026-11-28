@@ -13,7 +13,10 @@ IO_Zip は、ZIP ファイルの構造を読む PHP ライブラリです。
 
 PHP 5.6 以降と IO_Bit (`^4.0`) が必要です。
 
+yoya/io_zip は Packagist に登録されていないので、Composer ではリポジトリを指定してから入れます。
+
 ```
+% composer config repositories.io_zip vcs https://github.com/yoya/IO_Zip
 % composer require yoya/io_zip
 ```
 
