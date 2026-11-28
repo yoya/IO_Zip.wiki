@@ -10,7 +10,7 @@
 |---|---|
 | `parse($zipdata, $offset = 0)` | ZIP のバイト列を `$offset` から読み、`chunkList`, `offsetOfPayload`, `offsetOfCentralDirectory` に入れる。前の結果は消える。途中でデータが尽きると `IO_Bit_Exception` |
 | `dump($opt = array())` | `chunkList` と 2 つの位置を表示する。`$opt` は今は使わない |
-| `IO_Zip::signatureName($sig)` | 4 バイトのシグネチャの名前 (static)。知らないものは `Unknonw Signature` |
+| `IO_Zip::signatureName($sig)` | 4 バイトのシグネチャの名前 (static)。知らないものは `Unknown Signature` |
 
 `signatureName()` が知っている名前は次のとおりです。
 

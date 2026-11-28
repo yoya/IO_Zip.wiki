@@ -151,7 +151,7 @@ echo count($zip->chunkList)." ".IO_Zip::signatureName($last['Signature'])."\n";
 broken.zip: getUI32LE: 150 < 150 + 4
 noeocd.zip: getData: 108 < 108 + 4
 Unknown: 4a554e4b :JUNK
-1 Unknonw Signature
+1 Unknown Signature
 ```
 
 `broken.zip` は `test.zip` の先頭 150 バイト、`noeocd.zip` は中央ディレクトリの前 (108 バイト) までです。
