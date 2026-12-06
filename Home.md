@@ -1,8 +1,8 @@
 # 紹介
 
 IO_Zip は、ZIP ファイルの構造を読む PHP ライブラリです。
-ローカルファイルヘッダ、中央ディレクトリ、中央ディレクトリ終端レコードなどのレコードを、先頭から順に配列に読み込み (parse)、ダンプし (dump) ます。
-ファイルの中身の展開や、書き出し (build) はありません。
+ローカルファイルヘッダ、中央ディレクトリ、中央ディレクトリ終端レコードなどのレコードを、先頭から順に配列に読み込み (parse)、ダンプし (dump)、書き出し (build) ます。
+ファイルの中身の展開はしません。
 バイト単位の読み込みに [IO_Bit](https://github.com/yoya/IO_Bit) を使っています。
 
 ライセンスは MIT です。
@@ -34,7 +34,8 @@ composer を使わない場合は、IO_Zip と IO_Bit の `IO` を PHP の inclu
 - MS-DOS 形式の更新日時の、年月日・時分秒への分解
 - 最初のファイルデータと、中央ディレクトリの位置の記録
 - 先頭に別のデータ (自己解凍の実行部分など) が付いた ZIP の、途中の位置からの読み込み
-- 構造のダンプ (`sample/zipdump.php`)
+- 構造のダンプ (`sample/zipdump.php`。`-h` で各レコードのバイト列の 16 進ダンプ付き)
+- ファイル名やコメントを書き換えての書き出し (`build()`)。長さのフィールドと位置は計算し直し、手を加えなければ入力と同じバイト列 (`sample/ziprebuild.php`)
 
 できないこと (Zip64、展開など) は [[設計|Design]] の「既知の制限」にあります。
 
@@ -43,8 +44,8 @@ composer を使わない場合は、IO_Zip と IO_Bit の `IO` を PHP の inclu
 | ページ | 内容 |
 |---|---|
 | [ZIP 形式](https://github.com/yoya/IO_Zip/wiki/Format) | ZIP ファイルの構造の解説 (入門から実務まで、図付き) |
-| [設計](https://github.com/yoya/IO_Zip/wiki/Design) | クラス構成、データの持ち方 (レコードのキー)、parse の流れ、既知の制限 |
-| [利用方](https://github.com/yoya/IO_Zip/wiki/Usage) | 一覧を出す・中身を取り出す・ダンプするコード例、サンプル |
+| [設計](https://github.com/yoya/IO_Zip/wiki/Design) | クラス構成、データの持ち方 (レコードのキー)、parse と build の流れ、既知の制限 |
+| [利用方](https://github.com/yoya/IO_Zip/wiki/Usage) | 一覧を出す・中身を取り出す・書き換えて書き出す・ダンプするコード例、サンプル |
 | [機能](https://github.com/yoya/IO_Zip/wiki/API) | 公開メソッドとプロパティの一覧 |
 
 # 関連ライブラリ
