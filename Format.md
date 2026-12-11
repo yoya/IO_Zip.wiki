@@ -287,6 +287,14 @@ ZIP を展開するプログラムでは、次の点に気を付けます。
 | `zip -A file.zip` | 先頭に付けたデータの分だけ位置を直す |
 | `php sample/zipdump.php -f file.zip` | IO_Zip でレコードを先頭から順に出す |
 
+## データディスクリプタに署名がない場合
+
+ローカルヘッダの general purpose bit 3 が立っていれば、CRC-32 とサイズをファイルデータの後ろに置ける。出力先がシークできなくても、圧縮を終えてから確定値を書ける仕掛けである。`descriptor.zip` の生成コードは `50 4B 07 08` 付きと署名なしの両方を組む。
+
+通常サイズの descriptor は CRC-32、圧縮サイズ、非圧縮サイズの各 4 バイト。署名なしなら 12 バイト、ありなら 16 バイトになる。境界を `50 4B 07 08` の検索だけで決めると、署名なしのエントリを見失う。中央ディレクトリが読める場合は、ローカルヘッダ・可変長の名前・extra field からデータ先頭を出し、中央側の圧縮サイズを足して descriptor の位置を求める。
+
+[テストデータ生成コード](https://github.com/yoya/IO_Zip/blob/master/tests/data/make.php) · [テストの期待値](https://github.com/yoya/IO_Zip/blob/master/tests/run.php)
+
 ## 仕様
 
 - [APPNOTE.TXT](http://www.pkware.com/documents/casestudies/APPNOTE.TXT) (PKWARE の ZIP の仕様)
