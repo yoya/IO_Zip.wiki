@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 470" width="780" height="470" font-family="sans-serif" font-size="12">
+  <rect width="780" height="470" fill="#fff"/>
+  <text x="20" y="26" font-size="15" font-weight="bold" fill="#222">ZIP のシグネチャとファイル内の並び (APPNOTE 6.3.10 の 4.3.6、4.3.12)</text>
+  <text x="20" y="46" fill="#666" font-size="11">上が先頭。暗号化ヘッダ (シグネチャ無し) は省略。リトルエンディアンの数で読むと 0x????4b50</text>
+  <g stroke="#333">
+    <rect x="20" y="60" width="300" height="34" fill="#e2f2ff"/>
+    <rect x="20" y="94" width="300" height="34" fill="#f3f3f3"/>
+    <rect x="20" y="128" width="300" height="34" fill="#fff4d6"/>
+    <rect x="20" y="168" width="300" height="34" fill="#e2f2ff" stroke-dasharray="4 3"/>
+    <rect x="20" y="208" width="300" height="34" fill="#eadcff"/>
+    <rect x="20" y="248" width="300" height="34" fill="#eef7ee"/>
+    <rect x="20" y="282" width="300" height="34" fill="#eadcff"/>
+    <rect x="20" y="322" width="300" height="34" fill="#ffe2e2"/>
+    <rect x="20" y="356" width="300" height="34" fill="#ffe2e2"/>
+    <rect x="20" y="390" width="300" height="34" fill="#ffe2e2"/>
+  </g>
+  <g fill="#222">
+    <text x="30" y="82">ローカルファイルヘッダ</text>
+    <text x="30" y="116">ファイルデータ (シグネチャ無し)</text>
+    <text x="30" y="150">データデスクリプタ (汎用フラグ ビット 3)</text>
+    <text x="30" y="190">(2 つ目以降のファイル …)</text>
+    <text x="30" y="230">アーカイブ追加データ (中央の暗号化)</text>
+    <text x="30" y="270">中央ディレクトリのレコード × n</text>
+    <text x="30" y="304">デジタル署名 (中央ディレクトリの末尾)</text>
+    <text x="30" y="344">Zip64 中央ディレクトリ終端レコード</text>
+    <text x="30" y="378">Zip64 中央ディレクトリ終端ロケータ</text>
+    <text x="30" y="412">中央ディレクトリ終端レコード</text>
+  </g>
+  <g fill="#222" font-family="monospace" font-size="12">
+    <text x="340" y="82">50 4b 03 04  PK\x03\x04</text>
+    <text x="340" y="150">50 4b 07 08  PK\x07\x08 (省略可)</text>
+    <text x="340" y="230">50 4b 06 08  PK\x06\x08</text>
+    <text x="340" y="270">50 4b 01 02  PK\x01\x02</text>
+    <text x="340" y="304">50 4b 05 05  PK\x05\x05</text>
+    <text x="340" y="344">50 4b 06 06  PK\x06\x06</text>
+    <text x="340" y="378">50 4b 06 07  PK\x06\x07</text>
+    <text x="340" y="412">50 4b 05 06  PK\x05\x06</text>
+  </g>
+  <g fill="#555" font-size="11">
+    <text x="610" y="82">IO_Zip: 読む</text>
+    <text x="610" y="150">読む (下の注意)</text>
+    <text x="610" y="230">読む</text>
+    <text x="610" y="270">読む</text>
+    <text x="610" y="304">読む</text>
+    <text x="610" y="344">ここで止まる</text>
+    <text x="610" y="378">(届かない)</text>
+    <text x="610" y="412">読んで終わる</text>
+  </g>
+  <text x="20" y="446" fill="#333" font-size="11">分割アーカイブの先頭の印にも 50 4b 07 08 を使い、1 つに収まったときは 50 4b 30 30 (PK00) に置き換える (8.5.3、8.5.4)</text>
+</svg>

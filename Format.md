@@ -10,8 +10,8 @@ IO_Zip での読み方は [[設計|Design]] と [[利用方|Usage]] にありま
 |---|---|---|
 | 1. 入門 | ZIP を使ったことがある人 | ZIP とは何か、全体の形 |
 | 2. 基礎 | バイナリを読んでみたい人 | 3 つの部品と、実際のバイト列 |
-| 3. 詳細 | パーサを書く・直す人 | 各レコードのフィールド、日時、フラグ、データデスクリプタ |
-| 4. 実務 | 実際のファイルを扱う人 | 読む順序、Zip64、文字コード、落とし穴、道具 |
+| 3. 詳細 | パーサを書く・直す人 | 各レコードのフィールド、日時、作成 OS と版、フラグ・圧縮方式・拡張フィールド ID・シグネチャの全一覧、データデスクリプタ、特別な値 |
+| 4. 実務 | 実際のファイルを扱う人 | 読む順序、Zip64、文字コード、仕様の版と実装の癖、安全 (CVE)、道具、うんちく |
 
 例に使う `test.zip` は、Deflate で圧縮した `hello.txt` (37 バイト) と、圧縮していない `readme.txt` (7 バイト) を Info-ZIP の `zip` でまとめた 241 バイトのファイルです。
 
@@ -179,28 +179,101 @@ Local file header #1
 
 IO_Zip は、これを `LastModTime` (`Hour`, `Minute`, `Second`) と `LastModDate` (`Year`, `Month`, `Day`) の配列に分けます。
 
+## 作成した OS と展開に必要な版
+
+中央ディレクトリの「作成した版」(version made by) の上位バイトは、外部属性の読み方を決める OS の番号です。下位バイトは作成したソフトが従う APPNOTE の版で、10 で割った商が主版、余りが副版です (30 なら 3.0)。
+
+| 値 | OS | 値 | OS |
+|---|---|---|---|
+| 0 | MS-DOS と OS/2 (FAT、VFAT、FAT32) | 10 | Windows NTFS |
+| 1 | Amiga | 11 | MVS (OS/390、z/OS) |
+| 2 | OpenVMS | 12 | VSE |
+| 3 | UNIX | 13 | Acorn Risc |
+| 4 | VM/CMS | 14 | VFAT |
+| 5 | Atari ST | 15 | alternate MVS |
+| 6 | OS/2 HPFS | 16 | BeOS |
+| 7 | Macintosh | 17 | Tandem |
+| 8 | Z-System | 18 | OS/400 |
+| 9 | CP/M | 19 | OS X (Darwin) |
+| | | 20〜255 | 未使用 |
+
+「展開に必要な版」(version needed to extract) は、そのファイルを展開するのに要る機能のうち、いちばん大きい版です。
+
+| 版 | 機能 |
+|---|---|
+| 1.0 | 既定 |
+| 1.1 | ボリュームラベル |
+| 2.0 | ディレクトリ、Deflate、従来の PKWARE 暗号 |
+| 2.1 | Deflate64 |
+| 2.5 | PKWARE DCL Implode |
+| 2.7 | パッチデータ |
+| 4.5 | Zip64 |
+| 4.6 | BZIP2 |
+| 5.0 | DES、3DES、元の RC2、RC4 |
+| 5.1 | AES、修正した RC2 |
+| 5.2 | 修正した RC2-64 |
+| 6.1 | 非 OAEP の鍵ラップ |
+| 6.2 | 中央ディレクトリの暗号化 |
+| 6.3 | LZMA、PPMd、Blowfish、Twofish |
+
+外部属性 (4 バイト) の意味は作成した OS で変わります。MS-DOS では下位バイトが DOS の属性 (0x10 がディレクトリ) で、UNIX では上位 16 ビットに st_mode を入れるのが Info-ZIP の慣習です。tests/data の `basic.zip` の `hello.txt` は 0x81A40000 (上位が 0o100644、通常のファイル rw-r--r--)、`dir.zip` の `dir/` は 0x41ED0010 (上位が 0o040755 のディレクトリ、下位が DOS のディレクトリ属性 0x10) です。内部属性はビット 0 だけが定義されていて、1 ならテキストらしいファイルです (ビット 1、2 は PKWARE の予約)。
+
 ## 汎用フラグ
 
-よく使うビットです。
+![汎用フラグのビット配置](https://raw.githubusercontent.com/wiki/yoya/IO_Zip/images/zip-general-flag.svg)
 
 | ビット | 意味 |
 |---|---|
 | 0 | 暗号化されている |
-| 3 | CRC とサイズはデータの後のデータデスクリプタにある |
-| 11 | ファイル名とコメントは UTF-8 |
+| 1 | Implode (方式 6) なら 8K の辞書 (0 なら 4K)。LZMA (方式 14) なら EOS の印がある |
+| 2 | Implode なら Shannon-Fano の木が 3 本 (0 なら 2 本) |
+| 2、1 | Deflate (方式 8、9) の圧縮の強さ: 00 通常、01 最大、10 速い、11 最速 |
+| 3 | CRC とサイズはデータの後のデータデスクリプタにある (ローカルヘッダの値は 0) |
+| 4 | Deflate の拡張用に予約 |
+| 5 | パッチデータ (PKZIP 2.70 以降) |
+| 6 | 強い暗号化。ビット 0 も立て、展開に必要な版を 50 以上 (AES なら 51 以上) にする |
+| 7〜10 | 未使用 |
+| 11 | 言語エンコーディング (EFS)。ファイル名とコメントは UTF-8 |
+| 12 | PKWARE の強化圧縮用に予約 |
+| 13 | 中央ディレクトリを暗号化していて、ローカルヘッダの値を隠した (マスク) |
+| 14 | PKWARE の代替ストリーム用に予約 |
+| 15 | PKWARE の予約 |
+
+ビット 1、2 は、上の方式のほかでは意味を持ちません。ビット 3 について、APPNOTE は DOS 版 PKZIP 2.04g が Deflate (方式 8) でしかこのビットを認めないと注記しています。
 
 ## 圧縮方式
 
-| 値 | 方式 |
-|---|---|
-| 0 | 無圧縮 (stored) |
-| 8 | Deflate (いちばん多い) |
-| 9 | Deflate64 |
-| 12 | bzip2 |
-| 14 | LZMA |
-| 93 | Zstandard |
-| 95 | XZ |
-| 99 | AES 暗号化 (WinZip 方式。本当の方式は拡張フィールドにある) |
+APPNOTE 6.3.10 に載っている値の全部です。
+
+| 値 | 方式 | 補足 |
+|---|---|---|
+| 0 | 無圧縮 (stored) | |
+| 1 | Shrink | 1〜6 は古い方式で、使わないよう書かれている |
+| 2〜5 | Reduce (圧縮率 1〜4) | |
+| 6 | Implode | |
+| 7 | Tokenizing のために予約 | |
+| 8 | Deflate | いちばん多い |
+| 9 | Deflate64 (拡張 Deflate) | |
+| 10 | PKWARE Data Compression Library Imploding (古い IBM TERSE) | |
+| 11 | PKWARE の予約 | |
+| 12 | BZIP2 | |
+| 13 | PKWARE の予約 | |
+| 14 | LZMA | |
+| 15 | PKWARE の予約 | |
+| 16 | IBM z/OS CMPSC | |
+| 17 | PKWARE の予約 | |
+| 18 | IBM TERSE (新) | |
+| 19 | IBM LZ77 z Architecture | |
+| 20 | 廃止 (zstd には 93 を使う) | |
+| 93 | Zstandard | |
+| 94 | MP3 | |
+| 95 | XZ | |
+| 96 | JPEG の変種 | |
+| 97 | WavPack | |
+| 98 | PPMd version I, Rev 1 | |
+| 99 | AE-x 暗号化の印 | 本当の方式は拡張フィールド 0x9901 にある (WinZip の AES) |
+
+21〜92 は 6.3.10 では割り当てがありません。2026 年 11 月の 6.3.11 の暫定版 (PRELIMINARY) では、91 (Visware の ZIP Extractor Encryption) と 92 (proprietary) が足され、Apple の IPA ファイルでは 99 が LZFSE を表すことがあるという注意も加わりました。
 
 Deflate のデータは、zlib のヘッダが付かない生の Deflate です。PHP なら `gzinflate()` で展開できます。
 
@@ -214,25 +287,108 @@ Deflate のデータは、zlib のヘッダが付かない生の Deflate です�
 
 ## 拡張フィールド
 
-拡張フィールドは「2 バイトの ID、2 バイトの長さ、データ」の繰り返しです。よく見る ID は次のとおりです。
+![拡張フィールドの TLV](https://raw.githubusercontent.com/wiki/yoya/IO_Zip/images/zip-extra-field.svg)
+
+拡張フィールドは「2 バイトの ID、2 バイトの長さ、データ」の繰り返し (TLV) です。ID の 0〜31 は PKWARE の予約で、残りを各社が使います。知らない ID は長さを見て読み飛ばします。ヘッダ全体 (ファイル名、コメント、拡張フィールドを含む) は 64K を超えないように、と書かれています。
+
+PKWARE が定めた ID (APPNOTE 4.5.2):
 
 | ID | 内容 |
 |---|---|
-| `0x0001` | Zip64 の 8 バイトのサイズと位置 |
-| `0x5455` | 拡張タイムスタンプ (UNIX 時刻の更新日時など) |
-| `0x7875` | Unix の UID / GID |
-| `0x9901` | AES 暗号化の情報 |
+| `0x0001` | Zip64 の拡張情報 (8 バイトのサイズと位置、4 バイトのディスク番号) |
+| `0x0007` | AV Info |
+| `0x0008` | 拡張言語エンコーディング (EFS) 用に予約 |
+| `0x0009` | OS/2 |
+| `0x000a` | NTFS |
+| `0x000c` | OpenVMS |
+| `0x000d` | UNIX |
+| `0x000e` | ファイルストリームとフォークの記述用に予約 |
+| `0x000f` | パッチの記述 |
+| `0x0014` | X.509 証明書の PKCS#7 ストア |
+| `0x0015` | ファイルごとの X.509 証明書 ID と署名 |
+| `0x0016` | 中央ディレクトリ用の X.509 証明書 ID |
+| `0x0017` | 強い暗号化のヘッダ |
+| `0x0018` | Record Management Controls |
+| `0x0019` | PKCS#7 の暗号化の受信者証明書リスト |
+| `0x0020` | タイムスタンプ用に予約 |
+| `0x0021` | Policy Decryption Key Record |
+| `0x0022` | Smartcrypt Key Provider Record |
+| `0x0023` | Smartcrypt Policy Key Data Record |
+| `0x0065` | IBM S/390 (Z390)、AS/400 (I400) の属性 (非圧縮) |
+| `0x0066` | 同じ属性の圧縮版用に予約 |
+| `0x4690` | POSZIP 4690 (予約) |
+
+ほかの会社がよく使う ID (APPNOTE 4.6.1。PKWARE は中身の正しさを保証しないと断っています):
+
+| ID | 内容 | ID | 内容 |
+|---|---|---|---|
+| `0x07c8` | Macintosh | `0x5455` | 拡張タイムスタンプ ("UT") |
+| `0x1986` | Pixar USD | `0x554e` | Xceed の Unicode |
+| `0x2605` | ZipIt Macintosh | `0x5855` | Info-ZIP UNIX (元の形、"UX") |
+| `0x2705` | ZipIt Macintosh 1.3.5+ | `0x6375` | Info-ZIP の Unicode コメント ("uc") |
+| `0x2805` | ZipIt Macintosh 1.3.5+ | `0x6542` | BeOS ("Be") |
+| `0x334d` | Info-ZIP Macintosh ("M3") | `0x6854` | THEOS |
+| `0x4154` | Tandem | `0x7075` | Info-ZIP の Unicode パス ("up") |
+| `0x4341` | Acorn/SparkFS ("AC") | `0x7441` | AtheOS/Syllable |
+| `0x4453` | Windows NT のセキュリティ記述子 ("SD") | `0x756e` | ASi UNIX ("nu") |
+| `0x4704` | VM/CMS | `0x7855` | Info-ZIP UNIX (新、"Ux") |
+| `0x470f` | MVS | `0x7875` | Info-ZIP UNIX (UID/GID、"ux") |
+| `0x4854` | THEOS (古い) | `0x9901` | AE-x 暗号化 (WinZip の AES) |
+| `0x4b46` | FWKCS MD5 | `0x9902` | 不明 |
+| `0x4c41` | OS/2 のアクセス制御リスト ("AL") | `0xa11e` | Data Stream Alignment (Apache Commons Compress) |
+| `0x4d49` | Info-ZIP OpenVMS ("JM") | `0xa220` | Microsoft Open Packaging Growth Hint |
+| `0x4d63` | Macintosh Smartzip ("cM") | `0xcafe` | Java の JAR |
+| `0x4f4c` | Xceed の元の場所 | `0xd935` | Android の ZIP の境界合わせ |
+| `0x5356` | AOS/VS (ACL) | `0xe57a` | 韓国語の ZIP のコードページ |
+| | | `0xfd4a` | SMS/QDOS |
+
+括弧の中の 2 文字は Info-ZIP の extrafld.txt に書かれた呼び名です。6.3.11 の暫定版では `0x9101` (Visware の ZEE) と `0x9903` (proprietary) が足されています。
+
+Zip64 の `0x0001` は、ヘッダの欄が 0xFFFF か 0xFFFFFFFF になっているものだけを、元のサイズ、圧縮後のサイズ、ローカルヘッダの位置、開始ディスク番号の決まった順で入れます。ただしローカルヘッダの `0x0001` には、元のサイズと圧縮後のサイズの両方を入れます。
 
 IO_Zip は拡張フィールドをバイト列 (`Extra`) のまま持ち、中は解釈しません。
 
-## そのほかのレコード
+## シグネチャの一覧
 
-| シグネチャ | 部品 | IO_Zip |
+![ZIP のシグネチャとファイル内の並び](https://raw.githubusercontent.com/wiki/yoya/IO_Zip/images/zip-signatures.svg)
+
+| シグネチャ | 数として (LE) | 部品 | IO_Zip |
+|---|---|---|---|
+| `PK\x03\x04` | 0x04034b50 | ローカルファイルヘッダ | 読む |
+| `PK\x07\x08` | 0x08074b50 | データデスクリプタ (省略可)。分割アーカイブの先頭の印にも使う | ビット 3 のときだけ読む。先頭の印は知らないシグネチャとして止まる |
+| `PK\x30\x30` (`PK00`) | 0x30304b50 | 分割を始めたが 1 つに収まったときの仮の印 | 読まない (知らないシグネチャで止まる) |
+| `PK\x06\x08` | 0x08064b50 | アーカイブ追加データレコード (中央ディレクトリの暗号化用) | 読む |
+| `PK\x01\x02` | 0x02014b50 | 中央ディレクトリのレコード | 読む |
+| `PK\x05\x05` | 0x05054b50 | デジタル署名 (中央ディレクトリの末尾) | 読む |
+| `PK\x06\x06` | 0x06064b50 | Zip64 中央ディレクトリ終端レコード | 読まない (そこで止まる) |
+| `PK\x06\x07` | 0x07064b50 | Zip64 中央ディレクトリ終端ロケータ | 読まない (そこで止まる) |
+| `PK\x05\x06` | 0x06054b50 | 中央ディレクトリ終端レコード | 読んで終わる |
+
+暗号化したファイルのデータの前の暗号化ヘッダ (従来の PKWARE 暗号では 12 バイト) と、中央ディレクトリの前のアーカイブ復号ヘッダには、シグネチャがありません。
+
+## 特別な値
+
+| 値 | 場所 | 意味 |
 |---|---|---|
-| `PK\x05\x05` | デジタル署名 | 読む |
-| `PK\x06\x08` | アーカイブ追加データレコード (中央ディレクトリの暗号化用) | 読む |
-| `PK\x06\x06` | Zip64 中央ディレクトリ終端レコード | 読まない (そこで止まる) |
-| `PK\x06\x07` | Zip64 中央ディレクトリ終端ロケータ | 読まない (そこで止まる) |
+| 0xFFFF、0xFFFFFFFF | 各ヘッダと終端レコードのサイズ・位置・数 | 本当の値は Zip64 の拡張フィールドか Zip64 終端レコードにある |
+| 0 | ローカルヘッダの CRC-32 とサイズ | 汎用フラグのビット 3 が立っていれば、値はデータデスクリプタにある |
+| 0xFFFFFFFF と 1 の補数 | CRC-32 | レジスタを全ビット 1 で始め、最後に反転する。APPNOTE の言う「マジックナンバー」は 0xDEBB20E3 |
+| 1980 | 日付の年 | 7 ビットに 1980 年からの差を入れる。表せるのは 2107 年まで |
+| 2 秒 | 時刻の秒 | 5 ビットに秒の半分を入れる |
+| 0〜31 | 拡張フィールドの ID | PKWARE の予約 |
+| 12 バイト | Zip64 終端レコードの大きさの欄 | 自分の大きさから、シグネチャと大きさの欄の 12 バイトを除く |
+| 65535 | 終端レコードのコメントの長さ | これより長いコメントは無いので、末尾の 22 + 65535 バイトを探せば終端レコードが見つかる |
+| ファイル名の `/` | ファイル名 | 区切りは常に `/`。ドライブ名と先頭の `/` は入れない |
+
+tests/data の `dir.zip` の `dir/` には、DOS 形式で表せる最後の日時が入っています。
+
+```
+00000000: 504b 0304 0a00 0000 0000 7dbf 9fff 0000  PK........}.....
+```
+
+時刻 `7d bf` は 0xBF7D で 23:59:58、日付 `9f ff` は 0xFF9F で 2107-12-31 です。`basic.zip` の `world.txt` は逆に、時刻 0x0000、日付 0x0021 で 1980-01-01 00:00:00 です。
+
+Deflate は小さいデータでは元より大きくなることがあります。`basic.zip` の `world.txt` は元が 5 バイトで、Deflate のデータは非圧縮ブロック 1 つの 10 バイト (`01 05 00 fa ff` + `world`) です。この場合も方式は 8 のままで、展開に必要な版は 2.0 です。
 
 # レベル 4: 実務
 
@@ -262,6 +418,10 @@ IO_Zip では、`parse()` の 2 つ目の引数に ZIP の始まる位置を渡�
 - ヘッダの値を `0xFFFFFFFF` (または `0xFFFF`) にして、本当の値を拡張フィールド `0x0001` に 8 バイトで入れます。
 - 終端レコードの前に、Zip64 中央ディレクトリ終端レコード (`PK\x06\x06`) とロケータ (`PK\x06\x07`) を置きます。
 
+![Zip64 で中央ディレクトリにたどり着く順](https://raw.githubusercontent.com/wiki/yoya/IO_Zip/images/zip-zip64.svg)
+
+APPNOTE は、ファイルが 0xFFFFFFFF バイトを超えなくても Zip64 を使ってよいとしています。
+
 小さいファイルでも Zip64 になることがあります。たとえば Info-ZIP の `zip` で標準入力から作ると (`zip - -`)、サイズが分からないので Zip64 になります。IO_Zip は Zip64 を読めません。
 
 ## ファイル名の文字コード
@@ -269,13 +429,36 @@ IO_Zip では、`parse()` の 2 つ目の引数に ZIP の始まる位置を渡�
 フラグのビット 11 が立っていればファイル名は UTF-8 です。立っていないときは、仕様 (APPNOTE の付録 D) では元の IBM PC の文字コード (コードページ 437) に従うとされていますが、守られていないことが多く、日本語の Windows で作った ZIP では Shift_JIS (CP932) のことが多くあります。
 展開する側は、文字化けに備えて文字コードを推測するか、拡張フィールド `0x7075` (Info-ZIP の Unicode パス) を見ます。IO_Zip はファイル名をバイト列のまま返します。
 
+## 仕様の版と実装の癖
+
+- データデスクリプタのシグネチャ: `PK\x07\x08` は、もとは割り当てられていなかった値が慣習として広まったものです。APPNOTE は、書く側には付けるよう勧め、読む側には有無の両方に備えるよう求めています。同じ値は PKZIP の分割アーカイブの先頭の印にも使われていて、位置で見分けます。
+- BZIP2 の版: APPNOTE によると、7.2 より前の PKZIP 7.x は、BZIP2 で圧縮したファイルの「展開に必要な版」を 46 でなく 50 にしていました。
+- Zstandard の番号: 6.3.7 で Zstandard に番号を付けたあと、6.3.8 で番号の衝突を直しています。いまの表では 20 は廃止で、Zstandard は 93 です。
+- PPMd の版: PPMd (98) は「展開に必要な版」を 6.3 にすることになっていますが、APPNOTE 自身が、守らない ZIP プログラムがあり、6.3 にすると展開できないものもあると書いています。
+- 拡張フィールド ID の衝突: 2 つのプログラムが同じ ID を使うことがあるので、APPNOTE はデータの先頭に 2 バイト以上の独自の印を置き、それも確かめてから読むよう勧めています。
+- Apple の IPA: 6.3.11 の暫定版は、IPA では方式 99 が AES の印ではなく LZFSE の圧縮を表すことがあると注意しています。
+- ファイル名の区切り: `\` を使わず `/` にするのは、APPNOTE によると Amiga や UNIX のファイルシステムとの互換のためです。
+
 ## 展開するときの安全
+
 
 ZIP を展開するプログラムでは、次の点に気を付けます。
 
 - パスの検査: `../` を含む名前や `/` で始まる名前は、展開先の外に書き出す攻撃 (Zip Slip) に使われます。
 - 展開後のサイズ: 小さな ZIP が巨大なデータに展開されること (ZIP 爆弾) があります。宣言されたサイズを信用せず、展開しながら上限を確かめます。
 - CRC の確認: 展開したデータの CRC-32 を、中央ディレクトリの値と比べます。
+- 同じ名前のエントリ: 署名の確認と展開で別のエントリを見ると、すり替えができます。
+- 重なったエントリ: 複数の中央ディレクトリのレコードが同じデータを指すと、小さな ZIP で巨大な展開量を作れます。
+
+| CVE | 対象 | 中身 |
+|---|---|---|
+| CVE-2013-4787 | Android 1.6〜4.2 | APK の中に同じ名前のエントリを 2 つ入れ、署名の確認と実際のインストールで別のものを使わせる ("Master Key") |
+| CVE-2014-8139 | Info-ZIP UnZip 6.0 以前 | `unzip -t` の CRC32 の確認でのヒープバッファオーバーフロー |
+| CVE-2018-1002200 | plexus-archiver 3.6.0 より前 | 名前の `../` によるディレクトリトラバーサル (Zip Slip) |
+| CVE-2019-13232 | Info-ZIP UnZip 6.0 | ZIP の中で重なったファイルを扱えず、資源を使い果たす ("better zip bomb") |
+
+David Fifield の「A better zip bomb」は、多くのローカルファイルヘッダで 1 つの圧縮データを共有させる方法で、42 kB が 5.5 GB、10 MB が 281 TB、Zip64 を使う 46 MB が 4.5 PB に展開されると示しました。入れ子にしない 1 段の ZIP です。
+
 
 ## 道具
 
@@ -295,8 +478,21 @@ Zip64 でないデータデスクリプタは、CRC-32、圧縮後のサイズ�
 
 [テストデータ生成コード](https://github.com/yoya/IO_Zip/blob/master/tests/data/make.php) · [テストの期待値](https://github.com/yoya/IO_Zip/blob/master/tests/run.php)
 
+## うんちく
+
+- 拡張フィールドの ID の名前: Info-ZIP は ID をファイルに並ぶバイトの順の 2 文字で呼びます。0x5455 は `55 54` と並ぶので "UT"、0x7875 は "ux"、0x756e は "nu" です。tests/data の `basic.zip` でも `55 54 05 00 ...` と見えます。
+- 存在しない日付: APPNOTE の改訂履歴で、6.3.5 の日付は 11/31/2018 と書かれています。11 月 31 日はありません。
+- 1980 年の起点: 日付の年は 1980 年からの 7 ビットなので、DOS 形式で表せる最後は 2107 年 12 月 31 日 23:59:58 です (tests/data の `dir.zip`)。それより前の UNIX 時刻 (たとえば `basic.zip` の拡張タイムスタンプの 1979 年) は、拡張フィールドでしか表せません。
+- 従来の暗号: PKWARE の従来の暗号は、データの前に 12 バイトの暗号化ヘッダを置き、パスワードから作った 32 ビットの鍵 3 つを、CRC-32 と同じ計算で更新しながら使います。
+
 ## 仕様
 
-- [APPNOTE.TXT](http://www.pkware.com/documents/casestudies/APPNOTE.TXT) (PKWARE の ZIP の仕様)
+
+- [APPNOTE.TXT](http://www.pkware.com/documents/casestudies/APPNOTE.TXT) (PKWARE の ZIP の仕様。このリンクはいま 6.3.9 に転送される)
+- [APPNOTE 6.3.10](https://pkwaredownloads.blob.core.windows.net/pkware-general/Documentation/APPNOTE-6.3.10.TXT) (2022 年 11 月、FINAL。このページの一覧の基準)、[APPNOTE 6.3.11](https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT) (2026 年 11 月、PRELIMINARY)
+- [Info-ZIP の extrafld.txt](https://github.com/madler/unzip/blob/master/proginfo/extrafld.txt) (Info-ZIP の拡張フィールドの形と 2 文字の呼び名)
+- [DosDateTimeToFileTime](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-dosdatetimetofiletime) (Microsoft。DOS 形式の日付と時刻のビット)
+- [A better zip bomb](https://www.bamsoftware.com/hacks/zipbomb/) (David Fifield)
+- CVE: [CVE-2013-4787](https://nvd.nist.gov/vuln/detail/CVE-2013-4787)、[CVE-2014-8139](https://nvd.nist.gov/vuln/detail/CVE-2014-8139)、[CVE-2018-1002200](https://nvd.nist.gov/vuln/detail/CVE-2018-1002200)、[CVE-2019-13232](https://nvd.nist.gov/vuln/detail/CVE-2019-13232) (NVD)
 - [MS-DOS の日付と時刻](http://www.vsft.com/hal/dostime.htm)
 - ISO/IEC 21320-1 (Office や EPUB が使う、機能を絞った ZIP の規格)

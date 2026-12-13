@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 360" width="780" height="360" font-family="sans-serif" font-size="12">
+  <rect width="780" height="360" fill="#fff"/>
+  <text x="20" y="26" font-size="15" font-weight="bold" fill="#222">Zip64 で中央ディレクトリにたどり着く順 (tests/data/zip64.zip)</text>
+  <text x="20" y="46" fill="#666" font-size="11">末尾から読む。ファイル内の位置は 10 進。番号は読む順</text>
+  <g stroke="#333">
+    <rect x="20" y="70" width="130" height="60" fill="#e2f2ff"/>
+    <rect x="160" y="70" width="140" height="60" fill="#eef7ee"/>
+    <rect x="310" y="70" width="180" height="60" fill="#ffe2e2"/>
+    <rect x="500" y="70" width="130" height="60" fill="#ffe2e2"/>
+    <rect x="640" y="70" width="120" height="60" fill="#ffe2e2"/>
+  </g>
+  <g fill="#222" text-anchor="middle" font-size="11">
+    <text x="85" y="94">ローカルヘッダ</text><text x="85" y="110">+ データ</text><text x="85" y="124" fill="#666">0〜31</text>
+    <text x="230" y="94">中央ディレクトリ</text><text x="230" y="110">PK\x01\x02</text><text x="230" y="124" fill="#666">32〜78</text>
+    <text x="400" y="94">Zip64 終端レコード</text><text x="400" y="110">PK\x06\x06</text><text x="400" y="124" fill="#666">79〜134</text>
+    <text x="565" y="94">Zip64 ロケータ</text><text x="565" y="110">PK\x06\x07</text><text x="565" y="124" fill="#666">135〜154</text>
+    <text x="700" y="94">終端レコード</text><text x="700" y="110">PK\x05\x06</text><text x="700" y="124" fill="#666">155〜176</text>
+  </g>
+  <g fill="none" stroke="#c33" stroke-width="1.5">
+    <path d="M700 130 L700 160"/>
+    <path d="M565 130 L565 190 L400 190 L400 130"/>
+    <path d="M400 130 L400 220 L230 220 L230 130"/>
+  </g>
+  <g fill="#c33" font-size="11">
+    <text x="610" y="176">1. 末尾から PK\x05\x06 を探す</text>
+    <text x="420" y="206">2. ロケータの 8 バイトの位置 79 で Zip64 終端へ</text>
+    <text x="250" y="236">3. Zip64 終端の 8 バイトの位置 32 で中央ディレクトリへ</text>
+  </g>
+  <g fill="#333" font-size="11">
+    <text x="20" y="270">Zip64 終端レコードの「残りの大きさ」(8 バイト) は、先頭 12 バイト (シグネチャと自分) を除いた長さ。この例では 44</text>
+    <text x="20" y="288">終端レコードの値が 0xFFFF / 0xFFFFFFFF なら Zip64 の値を使う。この例では、収まる値をそのまま入れてある</text>
+    <text x="20" y="306">ファイルごとの 8 バイトの値は拡張フィールド 0x0001 に、ヘッダが 0xFFFFFFFF の欄の分だけ、決まった順で入る</text>
+    <text x="20" y="324">(元のサイズ、圧縮後のサイズ、ローカルヘッダの位置、開始ディスク番号)</text>
+    <text x="20" y="342">IO_Zip は先頭から読むので、PK\x06\x06 を知らないシグネチャとして出して止まる</text>
+  </g>
+</svg>
